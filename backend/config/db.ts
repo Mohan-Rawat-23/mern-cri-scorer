@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 
-const connectDB = async () => {
+const connectDB = async (): Promise<void> => {
   const mongoUri = process.env.MONGO_URI
 
   if (!mongoUri) {
