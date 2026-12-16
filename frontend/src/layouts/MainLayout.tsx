@@ -3,5 +3,15 @@ import Header from '../components/common/Header'
 import Footer from '../components/common/Footer'
 
 export default function MainLayout() {
-  return <div className="site-shell"><Header /><main><Outlet /></main><Footer /></div>
+  return (
+    <div className="site-shell">
+      <Header />
+
+      <main>
+        <Outlet />
+      </main>
+
+      <Footer />
+    </div>
+  )
 }
