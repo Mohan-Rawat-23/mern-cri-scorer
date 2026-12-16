@@ -7,6 +7,7 @@ import Teams from '../pages/Teams'
 import Players from '../pages/Players'
 import Login from '../pages/Login'
 import Register from '../pages/Register'
+import LiveScoring from '../pages/LiveScoring'
 
 export default function AppRoutes() {
   return <Routes>
@@ -19,6 +20,7 @@ export default function AppRoutes() {
     </Route>
     <Route path="/login" element={<Login />} />
     <Route path="/register" element={<Register />} />
+    <Route path="/score" element={<LiveScoring />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 }

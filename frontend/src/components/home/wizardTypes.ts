@@ -11,6 +11,7 @@ export type GullyRulesState = {
 }
 
 export type QuickMatchState = {
+  matchId?: string
   // Current step in the Quick Match wizard.
   currentStep: WizardStep
 

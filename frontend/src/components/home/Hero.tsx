@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { createMatch } from '../../services/api'
 import MatchInProgress from './MatchInProgress'
 import OversSelection from './OversSelection'
 import StepIndicator from './StepIndicator'
@@ -98,6 +99,7 @@ export default function Hero() {
 }
 
 function QuickMatch() {
+  const navigate = useNavigate()
   const [wizard, setWizard] = useState<QuickMatchState>(() => { const saved = window.sessionStorage.getItem('cricketscore-quick-match'); return saved ? { ...defaultWizard, ...JSON.parse(saved) } : defaultWizard })
   const [activeTeam, setActiveTeam] = useState<'A' | 'B' | null>(null)
   const [scoring, setScoring] = useState(false)
@@ -123,11 +125,11 @@ function QuickMatch() {
 
   const goToToss = () => updateWizard('currentStep', 3)
   const saveToss = (result: Pick<QuickMatchState, 'tossMethod' | 'tossResult' | 'tossWinner' | 'tossDecision' | 'battingFirstTeam' | 'bowlingFirstTeam'>) => setWizard(current => ({ ...current, ...result }))
-  const startMatch = () => { if (!wizard.teamA || !wizard.teamB || !wizard.battingFirstTeam) return; setWizard(current => ({ ...current, matchStatus: 'starting' })); window.setTimeout(() => setWizard(current => ({ ...current, matchStatus: 'in-progress', currentStep: 4 })), 1800) }
+  const startMatch = async () => { if (!wizard.teamA || !wizard.teamB || !wizard.battingFirstTeam) return; try { const response = await createMatch({ ...wizard, status: 'in-progress', currentInnings: 1, score: { runs: 0, wickets: 0, legalBalls: 0 }, events: [] }); const match = { ...wizard, matchId: response.data._id as string, matchStatus: 'in-progress' as const, currentStep: 4 as const }; setWizard(match); window.setTimeout(() => navigate('/score', { state: { match } }), 1800) } catch { window.alert('Unable to save the match. Please make sure the backend and MongoDB are running.') } }
   const discardMatch = () => { if (window.confirm('Discard this match and start a new one?')) { setWizard(defaultWizard); setScoring(false); window.sessionStorage.removeItem('cricketscore-quick-match') } }
 
   if (wizard.matchStatus === 'in-progress' && !scoring) return <MatchInProgress state={wizard} onResume={() => setScoring(true)} onDiscard={discardMatch} />
-  if (wizard.matchStatus === 'starting') return <div className="match-start-animation"><div style={{ background: wizard.teamAColor }}>{wizard.teamA}</div><strong>LET’S PLAY!</strong><div style={{ background: wizard.teamBColor }}>{wizard.teamB}</div><button type="button" onClick={() => setWizard(current => ({ ...current, matchStatus: 'in-progress', currentStep: 4 }))}>Skip animation</button></div>
+  if (wizard.matchStatus === 'starting') return <div className="match-start-animation"><div style={{ background: wizard.teamAColor }}>{wizard.teamA}</div><strong>LET’S PLAY!</strong><div style={{ background: wizard.teamBColor }}>{wizard.teamB}</div><button type="button" onClick={() => navigate('/score', { state: { match: { ...wizard, matchStatus: 'in-progress' as const, currentStep: 4 as const } } })}>Skip animation</button></div>
   if (scoring) return <div className="scoring-screen"><span className="match-live">● MATCH IN PROGRESS</span><h2>{wizard.teamA} vs {wizard.teamB}</h2><div className="match-score"><strong>{wizard.totalRuns}/{wizard.totalWickets}</strong><span>First innings · {wizard.currentOver}.{wizard.currentBall} / {wizard.selectedOvers} overs</span></div><button className="back-button" type="button" onClick={() => setScoring(false)}>Back to match</button></div>
 
   return (
