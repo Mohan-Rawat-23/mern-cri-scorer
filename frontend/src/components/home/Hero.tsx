@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import OversSelection from './OversSelection'
+import StepIndicator from './StepIndicator'
+import type { QuickMatchState } from './wizardTypes'
 
 const teamColors = [
   '#e52d35', '#a9d4f0', '#159447', '#ffba43',
@@ -67,19 +70,40 @@ export default function Hero() {
 }
 
 function QuickMatch() {
+  const [wizard, setWizard] = useState<QuickMatchState>({
+    currentStep: 1,
+    teamA: '',
+    teamB: '',
+    teamAColor: '#1489ca',
+    teamBColor: '#e53038',
+    selectedOvers: 25,
+    customOvers: '',
+    rules: {
+      noRunsForWidesAndNoBalls: false,
+      noFreeHits: false,
+      changeOversMidMatch: false,
+    },
+  })
   const [activeTeam, setActiveTeam] = useState<'A' | 'B' | null>(null)
-  const [colors, setColors] = useState({ A: '#1489ca', B: '#e53038' })
 
   const chooseColor = (color: string) => {
     if (activeTeam) {
-      setColors((current) => ({
+      setWizard(current => ({
         ...current,
-        [activeTeam]: color,
+        [`team${activeTeam}Color`]: color,
       }))
     }
 
     setActiveTeam(null)
   }
+
+  const updateWizard = <K extends keyof QuickMatchState>(key: K, value: QuickMatchState[K]) => setWizard(current => ({ ...current, [key]: value }))
+
+  const goToOvers = () => {
+    if (wizard.teamA.trim() && wizard.teamB.trim()) updateWizard('currentStep', 2)
+  }
+
+  const goToToss = () => updateWizard('currentStep', 3)
 
   return (
     <div className="quick-match">
@@ -88,60 +112,22 @@ function QuickMatch() {
         <span>Free · No login</span>
       </div>
 
-      <div className="progress">
-        <b>
-          1
-          <small>Teams</small>
-        </b>
-        <i />
-        <b>
-          2
-          <small>Overs</small>
-        </b>
-        <i />
-        <b>
-          3
-          <small>Toss</small>
-        </b>
-        <i />
-        <b>
-          4
-          <small>Score</small>
-        </b>
-      </div>
+      <StepIndicator currentStep={wizard.currentStep} />
 
-      <h2>Who’s playing?</h2>
-      <p>Name both teams and tap the dot to pick a colour.</p>
+      {wizard.currentStep === 1 && <>
+        <h2>Who’s playing?</h2>
+        <p>Name both teams and tap the dot to pick a colour.</p>
+        <label className="team-input">♟<input value={wizard.teamA} placeholder="Team A name" onChange={event => updateWizard('teamA', event.target.value)} /><button type="button" className="color-dot" style={{ backgroundColor: wizard.teamAColor }} aria-label="Choose Team A color" onClick={() => setActiveTeam('A')} /></label>
+        <label className="team-input">♟<input value={wizard.teamB} placeholder="Team B name" onChange={event => updateWizard('teamB', event.target.value)} /><button type="button" className="color-dot" style={{ backgroundColor: wizard.teamBColor }} aria-label="Choose Team B color" onClick={() => setActiveTeam('B')} /></label>
+        <button className="next-button" type="button" disabled={!wizard.teamA.trim() || !wizard.teamB.trim()} onClick={goToOvers}>Next: overs&nbsp; →</button>
+        <small>Name both teams to continue.</small>
+      </>}
 
-      <label className="team-input">
-        ♟
-        <input placeholder="Team A name" />
-        <button
-          type="button"
-          className="color-dot"
-          style={{ backgroundColor: colors.A }}
-          aria-label="Choose Team A color"
-          onClick={() => setActiveTeam('A')}
-        />
-      </label>
+      {wizard.currentStep === 2 && <OversSelection selectedOvers={wizard.selectedOvers} customOvers={wizard.customOvers} rules={wizard.rules} onOversChange={value => updateWizard('selectedOvers', value)} onCustomChange={value => updateWizard('customOvers', value)} onRulesChange={value => updateWizard('rules', value)} onNext={goToToss} onBack={() => updateWizard('currentStep', 1)} />}
 
-      <label className="team-input">
-        ♟
-        <input placeholder="Team B name" />
-        <button
-          type="button"
-          className="color-dot"
-          style={{ backgroundColor: colors.B }}
-          aria-label="Choose Team B color"
-          onClick={() => setActiveTeam('B')}
-        />
-      </label>
+      {wizard.currentStep === 3 && <><h2>Who won the toss?</h2><p>{wizard.teamA || 'Team A'} or {wizard.teamB || 'Team B'} bats first.</p><button className="next-button active-button" type="button" onClick={() => updateWizard('currentStep', 4)}>Next: score&nbsp; →</button><button className="back-button" type="button" onClick={() => updateWizard('currentStep', 2)}>← &nbsp;Back to overs</button></>}
 
-      <button className="next-button" type="button">
-        Next: overs&nbsp; →
-      </button>
-
-      <small>Name both teams to continue.</small>
+      {wizard.currentStep === 4 && <><h2>Ready to score</h2><p>{wizard.teamA} vs {wizard.teamB} · {wizard.selectedOvers} overs per side.</p><button className="next-button active-button" type="button">Start scoring&nbsp; →</button></>}
 
       {activeTeam && (
         <ColorPicker
