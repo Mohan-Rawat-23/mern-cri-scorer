@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import MatchInProgress from './MatchInProgress'
 import OversSelection from './OversSelection'
 import StepIndicator from './StepIndicator'
+import TossSelection from './TossSelection'
 import type { QuickMatchState } from './wizardTypes'
 
 const teamColors = [
@@ -29,6 +31,32 @@ const teamShades = [
   'linear-gradient(135deg,#8fc349,#27391e)',
   'linear-gradient(135deg,#28428d,#e46c3b)',
 ]
+
+const defaultWizard: QuickMatchState = {
+  currentStep: 1,
+  teamA: '',
+  teamB: '',
+  teamAColor: '#1489ca',
+  teamBColor: '#e53038',
+  selectedOvers: 25,
+  customOvers: '',
+  rules: {
+    noRunsForWidesAndNoBalls: false,
+    noFreeHits: false,
+    changeOversMidMatch: false,
+  },
+  tossMethod: null,
+  tossResult: null,
+  tossWinner: null,
+  tossDecision: null,
+  battingFirstTeam: null,
+  bowlingFirstTeam: null,
+  matchStatus: 'setup',
+  totalRuns: 0,
+  totalWickets: 0,
+  currentOver: 0,
+  currentBall: 0,
+}
 
 export default function Hero() {
   return (
@@ -70,21 +98,11 @@ export default function Hero() {
 }
 
 function QuickMatch() {
-  const [wizard, setWizard] = useState<QuickMatchState>({
-    currentStep: 1,
-    teamA: '',
-    teamB: '',
-    teamAColor: '#1489ca',
-    teamBColor: '#e53038',
-    selectedOvers: 25,
-    customOvers: '',
-    rules: {
-      noRunsForWidesAndNoBalls: false,
-      noFreeHits: false,
-      changeOversMidMatch: false,
-    },
-  })
+  const [wizard, setWizard] = useState<QuickMatchState>(() => { const saved = window.sessionStorage.getItem('cricketscore-quick-match'); return saved ? { ...defaultWizard, ...JSON.parse(saved) } : defaultWizard })
   const [activeTeam, setActiveTeam] = useState<'A' | 'B' | null>(null)
+  const [scoring, setScoring] = useState(false)
+
+  useEffect(() => { window.sessionStorage.setItem('cricketscore-quick-match', JSON.stringify(wizard)) }, [wizard])
 
   const chooseColor = (color: string) => {
     if (activeTeam) {
@@ -104,6 +122,13 @@ function QuickMatch() {
   }
 
   const goToToss = () => updateWizard('currentStep', 3)
+  const saveToss = (result: Pick<QuickMatchState, 'tossMethod' | 'tossResult' | 'tossWinner' | 'tossDecision' | 'battingFirstTeam' | 'bowlingFirstTeam'>) => setWizard(current => ({ ...current, ...result }))
+  const startMatch = () => { if (!wizard.teamA || !wizard.teamB || !wizard.battingFirstTeam) return; setWizard(current => ({ ...current, matchStatus: 'starting' })); window.setTimeout(() => setWizard(current => ({ ...current, matchStatus: 'in-progress', currentStep: 4 })), 1800) }
+  const discardMatch = () => { if (window.confirm('Discard this match and start a new one?')) { setWizard(defaultWizard); setScoring(false); window.sessionStorage.removeItem('cricketscore-quick-match') } }
+
+  if (wizard.matchStatus === 'in-progress' && !scoring) return <MatchInProgress state={wizard} onResume={() => setScoring(true)} onDiscard={discardMatch} />
+  if (wizard.matchStatus === 'starting') return <div className="match-start-animation"><div style={{ background: wizard.teamAColor }}>{wizard.teamA}</div><strong>LET’S PLAY!</strong><div style={{ background: wizard.teamBColor }}>{wizard.teamB}</div><button type="button" onClick={() => setWizard(current => ({ ...current, matchStatus: 'in-progress', currentStep: 4 }))}>Skip animation</button></div>
+  if (scoring) return <div className="scoring-screen"><span className="match-live">● MATCH IN PROGRESS</span><h2>{wizard.teamA} vs {wizard.teamB}</h2><div className="match-score"><strong>{wizard.totalRuns}/{wizard.totalWickets}</strong><span>First innings · {wizard.currentOver}.{wizard.currentBall} / {wizard.selectedOvers} overs</span></div><button className="back-button" type="button" onClick={() => setScoring(false)}>Back to match</button></div>
 
   return (
     <div className="quick-match">
@@ -125,7 +150,7 @@ function QuickMatch() {
 
       {wizard.currentStep === 2 && <OversSelection selectedOvers={wizard.selectedOvers} customOvers={wizard.customOvers} rules={wizard.rules} onOversChange={value => updateWizard('selectedOvers', value)} onCustomChange={value => updateWizard('customOvers', value)} onRulesChange={value => updateWizard('rules', value)} onNext={goToToss} onBack={() => updateWizard('currentStep', 1)} />}
 
-      {wizard.currentStep === 3 && <><h2>Who won the toss?</h2><p>{wizard.teamA || 'Team A'} or {wizard.teamB || 'Team B'} bats first.</p><button className="next-button active-button" type="button" onClick={() => updateWizard('currentStep', 4)}>Next: score&nbsp; →</button><button className="back-button" type="button" onClick={() => updateWizard('currentStep', 2)}>← &nbsp;Back to overs</button></>}
+      {wizard.currentStep === 3 && <TossSelection state={wizard} onComplete={saveToss} onStart={startMatch} onBack={() => updateWizard('currentStep', 2)} />}
 
       {wizard.currentStep === 4 && <><h2>Ready to score</h2><p>{wizard.teamA} vs {wizard.teamB} · {wizard.selectedOvers} overs per side.</p><button className="next-button active-button" type="button">Start scoring&nbsp; →</button></>}
 

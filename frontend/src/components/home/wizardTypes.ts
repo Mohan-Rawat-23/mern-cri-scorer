@@ -28,4 +28,16 @@ export type QuickMatchState = {
 
   // Optional Gully Rules settings.
   rules: GullyRulesState
+
+  tossMethod: 'coin' | 'record' | 'manual' | null
+  tossResult: 'heads' | 'tails' | null
+  tossWinner: 'A' | 'B' | null
+  tossDecision: 'bat' | 'bowl' | null
+  battingFirstTeam: 'A' | 'B' | null
+  bowlingFirstTeam: 'A' | 'B' | null
+  matchStatus: 'setup' | 'starting' | 'in-progress'
+  totalRuns: number
+  totalWickets: number
+  currentOver: number
+  currentBall: number
 }
