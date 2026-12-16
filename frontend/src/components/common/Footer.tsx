@@ -1,0 +1,7 @@
+import { Link } from 'react-router-dom'
+import Container from './Container'
+import Logo from './Logo'
+
+export default function Footer() {
+  return <footer className="site-footer"><Container className="footer-inner"><div className="footer-about"><Logo /><p>Cricket scoring for the streets. Score gully, turf<br />and box cricket ball by ball; free, offline, no login.</p><strong>4.7★ from 400+ ratings</strong><strong>· &nbsp;60,000+ matches scored</strong><div className="footer-stores"><span>▶ &nbsp; Google Play</span><span>● &nbsp; App Store</span></div></div><div className="footer-links"><div><strong>APP</strong><Link to="/matches">Quick Match</Link><Link to="/matches">Full Match</Link><Link to="/players">Player & team stats</Link><Link to="/matches">Live matches</Link></div><div><strong>MADE FOR</strong><Link to="/teams">Local cricket</Link><Link to="/teams">Backyard cricket</Link><Link to="/teams">Tape ball cricket</Link></div><div><strong>FREE TOOLS</strong><Link to="/matches">Web Scorer</Link><Link to="/matches">Score Counter</Link><Link to="/matches">Coin Toss</Link></div><div><strong>RESOURCES</strong><Link to="#faq">Help Centre</Link><Link to="#faq">FAQ</Link></div><div><strong>COMPANY</strong><Link to="/teams">About</Link><Link to="/players">Contact</Link><Link to="#privacy">Privacy</Link></div></div><div className="footer-bottom"><span>© 2026 CricketScore. Made with love for cricket lovers.</span><span>Designed for cricket fans.</span></div></Container></footer>
+}
