@@ -1,10 +1,10 @@
 import type { WizardStep } from './wizardTypes'
 
-const steps: Array<{ number: WizardStep; label: string }> = [
-  { number: 1, label: 'Teams' },
-  { number: 2, label: 'Overs' },
-  { number: 3, label: 'Toss' },
-  { number: 4, label: 'Score' },
+const steps: Array<{ number: WizardStep }> = [
+  { number: 1 },
+  { number: 2 },
+  { number: 3 },
+  { number: 4 },
 ]
 
 type StepIndicatorProps = {
@@ -27,7 +27,6 @@ export default function StepIndicator({ currentStep }: StepIndicatorProps) {
           <div className="progress-step" key={step.number}>
             <b className={stateClass}>
               {isComplete ? '✓' : step.number}
-              <small>{step.label}</small>
             </b>
 
             {index < steps.length - 1 && <i />}
